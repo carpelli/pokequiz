@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Quick Pokémon Quiz</title>
+    <title>Pokémon Quiz</title>
     <style>
         :root {
             --primary: #3b4cca;
@@ -739,24 +739,24 @@
                     <svg class="icon" viewBox="0 0 24 24">
                         <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                     </svg>
-                    Correct: <span id="end-correct">0</span>
+                    <span id="end-correct">0</span>
                 </div>
                 <div class="score-item score-incorrect">
                     <svg class="icon" viewBox="0 0 24 24">
                         <path
                             d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
                     </svg>
-                    Errors: <span id="end-incorrect">0</span>
+                    <span id="end-incorrect">0</span>
                 </div>
             </div>
 
             <div class="end-buttons-container">
-                <button id="end-review-btn" class="action-btn" style="background-color: var(--error);">Review
+                <button id="end-review-btn" class="action-btn"
+                    style="background-color: var(--secondary); color: #333">Review
                     Errors</button>
-                <button id="end-next-btn" class="action-btn"
-                    style="background-color: var(--secondary); color: #333;"></button>
+                <button id="end-next-btn" class="action-btn"></button>
                 <button id="end-menu-btn" class="action-btn"
-                    style="background-color: #eee; color: #333; border: 2px solid #ccc;">Main Menu</button>
+                    style="background-color: #eee; color: #333; border: 2px solid #ccc;">Back</button>
             </div>
         </div>
     </div>
@@ -985,7 +985,7 @@
                     let genMax = genRanges[initialParams.gen][1];
                     if (newStart <= genMax) {
                         let newEnd = Math.min(newStart + initialParams.n - 1, genMax);
-                        dom.endNextBtn.innerText = `Play Next ${newEnd - newStart + 1} Pokémon`;
+                        dom.endNextBtn.innerText = `Play Next ${newEnd - newStart + 1}`;
                         dom.endNextBtn.style.display = 'block';
                         dom.endNextBtn.onclick = () => startNewQuizConfig(initialParams.gen, newStart, newEnd);
                     }
