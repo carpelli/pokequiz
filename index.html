@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quick Pokémon Quiz</title>
+    <style>
+        :root {
+            --primary: #3b4cca;
+            --secondary: #ffde00;
+            --bg: #f4f4f9;
+            --text: #333;
+            --error: #cc0000;
+            --success: #4CAF50;
+            --card-padding: 20px;
+
+            --offset-next: clamp(140px, 40vw, 240px);
+            --offset-out: calc(var(--offset-next) * -1.2);
+            --offset-in: calc(var(--offset-next) * 1.5);
+        }
+
+        html,
+        body {
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px 10px;
+            min-height: 100dvh;
+            height: auto;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        body.quiz-active {
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        #app-container {
+            background: white;
+            padding: var(--card-padding);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 550px;
+            width: 100%;
+            height: max-content;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        /* body.quiz-active #app-container {
+            max-height: 100%;
+        } */
+
+        .icon {
+            display: inline-block;
+            width: 1.2em;
+            height: 1.2em;
+            vertical-align: -0.2em;
+            fill: currentColor;
+        }
+
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+        }
+
+        #start-screen h2 {
+            margin-top: 0;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+
+        #resume-section {
+            display: none;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #999;
+            margin: 15px 0 0 0;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 2px solid #eee;
+        }
+
+        .divider span {
+            padding: 0 15px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            color: var(--primary);
+            font-size: 14px;
+        }
+
+        select,
+        input[type="number"] {
+            padding: 8px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: 2px solid #ccc;
+        }
+
+        .range-inputs {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .range-inputs input {
+            width: 100%;
+        }
+
+        #type-settings {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex-shrink: 0;
+        }
+
+        .segmented-control {
+            display: flex;
+            background: #eee;
+            border-radius: 8px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .segmented-control input {
+            display: none;
+        }
+
+        .segmented-control label {
+            flex: 1;
+            text-align: center;
+            padding: 8px 0;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+            color: #666;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .segmented-control input:checked+label {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .checkbox-group input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .action-btn {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px;
+            font-size: 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .action-btn:hover {
+            opacity: 0.9;
+        }
+
+        #resume-btn {
+            background-color: transparent;
+            color: #666;
+            padding: 10px;
+            width: 100%;
+            font-size: 16px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        #quiz-ui {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .header-stats {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 0;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+            flex-shrink: 0;
+        }
+
+        /* Grouped the score items closer together */
+        .score-board {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            width: 100%;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .score-group {
+            display: flex;
+            gap: 20px;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .score-correct {
+            color: var(--success);
+        }
+
+        .score-incorrect {
+            color: var(--error);
+        }
+
+        .score-remaining {
+            color: #666;
+        }
+
+        #deck-container {
+            flex: 0 1 350px;
+            min-height: 80px;
+            position: relative;
+
+            /* Dynamically calculate the edge-to-edge stretch */
+            width: calc(100% + (var(--card-padding) * 2));
+            margin: 0 calc(var(--card-padding) * -1) var(--card-padding);
+            padding-top: var(--card-padding);
+            overflow: hidden;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .poke-card {
+            position: absolute;
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .card-center {
+            transform: translateX(0) scale(1);
+            opacity: 1;
+            z-index: 2;
+        }
+
+        .card-next {
+            transform: translateX(var(--offset-next)) scale(0.45);
+            opacity: 0.4;
+            z-index: 1;
+        }
+
+        .slide-out-left {
+            transform: translateX(var(--offset-out)) scale(0.8);
+            opacity: 0;
+            z-index: 2;
+        }
+
+        .toss-out-up {
+            transform: translateY(-300px) rotate(-90deg) scale(0.3);
+            transition: 0.3s ease-out;
+            opacity: 0;
+            z-index: 2;
+        }
+
+        .slide-in-right {
+            transform: translateX(var(--offset-in)) scale(0.35);
+            opacity: 0;
+            z-index: 1;
+        }
+
+        .hint-display {
+            font-size: clamp(14px, 4.5vw, 24px);
+            letter-spacing: clamp(1px, 1.5vw, 4px);
+            font-family: monospace;
+            min-height: 28px;
+            margin-bottom: 15px;
+            margin-top: 0;
+            color: var(--primary);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            width: 90%;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            text-align: center;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .input-correct {
+            border-color: var(--success) !important;
+            background-color: #f0fdf4;
+        }
+
+        .input-error {
+            border-color: var(--error) !important;
+            background-color: #fef2f2;
+        }
+
+        #mobile-skip-btn {
+            display: none;
+            padding: 0 15px;
+            background-color: #eee;
+            color: #333;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .controls-hint {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
+            min-height: 16px;
+            flex-shrink: 0;
+        }
+
+        .mc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+            min-height: 95px;
+        }
+
+        .mc-btn {
+            padding: 12px 5px;
+            font-size: 14px;
+            font-weight: bold;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.1s;
+            color: var(--text);
+            touch-action: manipulation;
+        }
+
+        .mc-btn:active {
+            transform: scale(0.97);
+        }
+
+        .mc-btn.correct {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+            pointer-events: none;
+        }
+
+        .mc-btn.wrong {
+            background: var(--error);
+            color: white;
+            border-color: var(--error);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid #aaa;
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            margin-top: 4px;
+            background-color: #fff;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-height: 180px;
+            overflow-y: auto;
+            text-align: left;
+            border-radius: 4px;
+        }
+
+        .autocomplete-items div {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 14px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .autocomplete-items div:last-child {
+            border-bottom: none;
+        }
+
+        .autocomplete-items div:hover {
+            background-color: #e9ecef;
+        }
+
+        .autocomplete-active {
+            background-color: #007bff !important;
+            color: #fff !important;
+        }
+
+        #feedback {
+            font-weight: bold;
+            font-size: 16px;
+            min-height: 22px;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #quit-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #quit-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: #666;
+        }
+
+        #end-screen {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .end-buttons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 80%;
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .controls-hint {
+                display: none;
+            }
+
+            #mobile-skip-btn {
+                display: block;
+            }
+
+            .input-row {
+                width: 100%;
+            }
+
+            .score-board {
+                gap: 15px;
+            }
+
+            /* Tighter gap on very small screens */
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app-container">
+        <div id="loading" class="loader"></div>
+
+        <div id="start-screen" style="display: none;">
+            <h2>Pokémon Quiz</h2>
+            <div id="resume-section">
+                <button id="resume-btn">
+                    Resume
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
+                    </svg>
+                </button>
+                <div class="divider"><span>OR NEW QUIZ</span></div>
+            </div>
+
+            <div class="form-group">
+                <label for="gen-select">Generation:</label>
+                <select id="gen-select">
+                    <option value="1">Generation 1: Kanto (1 - 151)</option>
+                    <option value="2">Generation 2: Johto (152 - 251)</option>
+                    <option value="3">Generation 3: Hoenn (252 - 386)</option>
+                    <option value="4">Generation 4: Sinnoh (387 - 493)</option>
+                    <option value="5">Generation 5: Unova (494 - 649)</option>
+                    <option value="6">Generation 6: Kalos (650 - 721)</option>
+                    <option value="7">Generation 7: Alola (722 - 809)</option>
+                    <option value="8">Generation 8: Galar (810 - 905)</option>
+                    <option value="9">Generation 9: Paldea (906 - 1025)</option>
+                    <option value="all">All Generations (1 - 1025)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Custom Range:</label>
+                <div class="range-inputs">
+                    <input type="number" id="range-start" min="1" max="1025" value="1">
+                    <span>to</span>
+                    <input type="number" id="range-end" min="1" max="1025" value="151">
+                </div>
+            </div>
+
+            <div class="form-group" id="settings-order">
+                <label>Order:</label>
+                <div class="segmented-control">
+                    <input type="radio" id="order-random" name="quiz-order" value="random" checked>
+                    <label for="order-random">Random</label>
+                    <input type="radio" id="order-seq" name="quiz-order" value="sequential">
+                    <label for="order-seq">Sequential</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Input Mode:</label>
+                <div class="segmented-control">
+                    <input type="radio" id="mode-mc" name="input-mode" value="mc" checked>
+                    <label for="mode-mc">Choice</label>
+
+                    <input type="radio" id="mode-type" name="input-mode" value="type">
+                    <label for="mode-type">Type</label>
+
+                    <input type="radio" id="mode-anki" name="input-mode" value="anki">
+                    <label for="mode-anki">Flashcard</label>
+                </div>
+            </div>
+
+            <div id="type-settings" style="display: none;">
+                <div class="form-group">
+                    <label>On Incorrect Guess:</label>
+                    <div class="segmented-control">
+                        <input type="radio" id="fail-hint" name="fail-action" value="hints" checked>
+                        <label for="fail-hint">Show Hint</label>
+                        <input type="radio" id="fail-next" name="fail-action" value="next">
+                        <label for="fail-next">Mark Wrong & Next</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Tab Key:</label>
+                    <div class="segmented-control">
+                        <input type="radio" id="tab-skip" name="tab-action" value="skip" checked>
+                        <label for="tab-skip">Skip</label>
+                        <input type="radio" id="tab-wrong" name="tab-action" value="wrong">
+                        <label for="tab-wrong">Mark Wrong & Next</label>
+                    </div>
+                </div>
+
+                <label class="checkbox-group">
+                    <input type="checkbox" id="dropdown-check" checked>
+                    Autosuggest
+                </label>
+            </div>
+
+            <button id="start-btn" class="action-btn" style="margin-top: 5px;">Start Quiz</button>
+        </div>
+
+        <div id="quiz-ui" style="display: none;">
+            <button id="quit-btn" title="Quit to Menu">
+                <svg viewBox="0 0 24 24">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+                </svg>
+            </button>
+
+            <div class="header-stats">
+                <div class="score-board">
+                    <div class="score-group">
+                        <div class="score-item score-correct">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                            </svg>
+                            <span id="correct-count">0</span>
+                        </div>
+                        <div class="score-item score-incorrect">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path
+                                    d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                            </svg>
+                            <span id="incorrect-count">0</span>
+                        </div>
+                    </div>
+                    <div class="score-item score-remaining" title="Cards Remaining">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path
+                                d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z" />
+                        </svg>
+                        <span id="remaining-count">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="deck-container"></div>
+            <div id="hint-text" class="hint-display"></div>
+
+            <div id="type-container">
+                <div class="input-row">
+                    <input type="text" id="guess-input" placeholder="Name that Pokémon!" autocomplete="off">
+                    <button id="mobile-skip-btn">Skip</button>
+                </div>
+                <div class="controls-hint"><strong>Enter</strong>: Submit/Hint • <strong>Tab</strong>: List/Skip</div>
+            </div>
+
+            <div id="mc-container" style="display: none;">
+                <div class="mc-grid" id="mc-buttons"></div>
+                <div class="controls-hint">Tap the correct name!</div>
+            </div>
+
+            <div id="anki-container"
+                style="display: none; width: 90%; margin: 0 auto; flex-direction: column; align-items: center; gap: 10px;">
+                <button id="anki-show-btn" class="action-btn">Show Answer</button>
+                <div id="anki-grade-btns" style="display: none; gap: 10px; width: 100%;">
+                    <button id="anki-wrong-btn" class="action-btn"
+                        style="background-color: var(--error); flex: 1;">Again (Missed)</button>
+                    <button id="anki-correct-btn" class="action-btn"
+                        style="background-color: var(--success); flex: 1;">Good (Correct)</button>
+                </div>
+                <div class="controls-hint"><strong>Space</strong>: Reveal • <strong>1</strong>: Again •
+                    <strong>2</strong>: Good
+                </div>
+            </div>
+
+            <div id="feedback"></div>
+        </div>
+
+        <div id="end-screen" style="display: none;">
+            <h2>Section Complete!</h2>
+            <div class="score-board" style="margin-bottom: 10px; justify-content: center; gap: 30px;">
+                <div class="score-item score-correct">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                    </svg>
+                    Correct: <span id="end-correct">0</span>
+                </div>
+                <div class="score-item score-incorrect">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path
+                            d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                    </svg>
+                    Errors: <span id="end-incorrect">0</span>
+                </div>
+            </div>
+
+            <div class="end-buttons-container">
+                <button id="end-review-btn" class="action-btn" style="background-color: var(--error);">Review
+                    Errors</button>
+                <button id="end-next-btn" class="action-btn"
+                    style="background-color: var(--secondary); color: #333;"></button>
+                <button id="end-menu-btn" class="action-btn"
+                    style="background-color: #eee; color: #333; border: 2px solid #ccc;">Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const icons = {
+            correct: `<svg class="icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`,
+            incorrect: `<svg class="icon" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`,
+            review: `<svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>`,
+            skip: `<svg class="icon" viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>`
+        };
+
+        function enforceViewportHeight() {
+            if (!window.visualViewport) return;
+            document.body.style.height = document.body.classList.contains('quiz-active')
+                ? `${window.visualViewport.height}px`
+                : '';
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', enforceViewportHeight);
+            enforceViewportHeight();
+        }
+
+        // STATE
+        let allPokemonData = [];
+        let masterQueue = [];
+        let reviewQueue = [];
+        let currentPokemon = null;
+        let stats = { correct: 0, incorrect: 0 };
+        let currentHintLevel = 0;
+        let hasFailedCurrent = false;
+        let inputMode = 'mc'; // Default matches HTML
+        let initialParams = { gen: 'all', start: 1, end: 1025, n: 1025, isFullGen: false };
+
+        // CACHES
+        const evoCache = new Map();
+        const optionCache = new Map();
+
+        const genRanges = {
+            "1": [1, 151], "2": [152, 251], "3": [252, 386], "4": [387, 493], "5": [494, 649],
+            "6": [650, 721], "7": [722, 809], "8": [810, 905], "9": [906, 1025], "all": [1, 1025]
+        };
+
+        const dom = {
+            loading: document.getElementById('loading'), startScreen: document.getElementById('start-screen'),
+            quizUi: document.getElementById('quiz-ui'), endScreen: document.getElementById('end-screen'),
+            deckContainer: document.getElementById('deck-container'), resumeSection: document.getElementById('resume-section'),
+            genSelect: document.getElementById('gen-select'), rangeStart: document.getElementById('range-start'),
+            rangeEnd: document.getElementById('range-end'), dropdownCheck: document.getElementById('dropdown-check'),
+            startBtn: document.getElementById('start-btn'), resumeBtn: document.getElementById('resume-btn'),
+            quitBtn: document.getElementById('quit-btn'), mobileSkipBtn: document.getElementById('mobile-skip-btn'),
+            input: document.getElementById('guess-input'), hintText: document.getElementById('hint-text'),
+            feedback: document.getElementById('feedback'), correctCount: document.getElementById('correct-count'),
+            incorrectCount: document.getElementById('incorrect-count'), remainingCount: document.getElementById('remaining-count'),
+            typeSettings: document.getElementById('type-settings'), typeContainer: document.getElementById('type-container'),
+            mcContainer: document.getElementById('mc-container'), mcButtons: document.getElementById('mc-buttons'),
+            ankiContainer: document.getElementById('anki-container'), ankiShowBtn: document.getElementById('anki-show-btn'),
+            ankiGradeBtns: document.getElementById('anki-grade-btns'), ankiWrongBtn: document.getElementById('anki-wrong-btn'),
+            ankiCorrectBtn: document.getElementById('anki-correct-btn'),
+            modeRadios: document.getElementsByName('input-mode'), endCorrect: document.getElementById('end-correct'),
+            endIncorrect: document.getElementById('end-incorrect'), endReviewBtn: document.getElementById('end-review-btn'),
+            endNextBtn: document.getElementById('end-next-btn'), endMenuBtn: document.getElementById('end-menu-btn')
+        };
+
+        // --- FUNCTIONAL HELPERS ---
+
+        const shuffleArray = (arr) => {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        };
+
+        const pickWeighted = (arr, n) => {
+            return arr
+                .map((value, index) => ({
+                    value,
+                    // The weight decreases as the index increases
+                    // Adjust the exponent (2) to make the bias stronger or weaker
+                    weight: Math.random() * (1 / (index + 1))
+                }))
+                .sort((a, b) => b.weight - a.weight) // Sort by highest weight first
+                .slice(0, n)                         // Take top N
+                .map(item => item.value);            // Return original values
+        }
+
+        const getRadioValue = (name) => {
+            const checked = Array.from(document.getElementsByName(name)).find(r => r.checked);
+            return checked ? checked.value : null;
+        };
+
+        const getEditDistance = (a, b) => {
+            if (!a.length) return b.length; if (!b.length) return a.length;
+            const m = []; for (let i = 0; i <= b.length; i++) m[i] = [i]; for (let j = 0; j <= a.length; j++) m[0][j] = j;
+            for (let i = 1; i <= b.length; i++) for (let j = 1; j <= a.length; j++)
+                m[i][j] = b.charAt(i - 1) === a.charAt(j - 1) ? m[i - 1][j - 1] : Math.min(m[i - 1][j - 1] + 1, Math.min(m[i][j - 1] + 1, m[i - 1][j] + 1));
+            return m[b.length][a.length];
+        };
+
+        const isMatch = (guess, target) => guess === target || getEditDistance(guess, target) <= (target.length <= 5 ? 1 : 2);
+
+        // --- INITIALIZATION ---
+
+        // Toggle Type settings based on mode selection
+        for (let r of dom.modeRadios) {
+            r.addEventListener('change', () => dom.typeSettings.style.display = r.value === 'type' ? 'flex' : 'none');
+        }
+
+        async function initGame() {
+            try {
+                const response = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
+                const data = await response.json();
+                allPokemonData = data.results.map(p => {
+                    const id = parseInt(p.url.split('/').filter(Boolean).pop());
+                    return {
+                        name: cleanPokemonName(p.name), id: id,
+                        imageUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
+                    };
+                });
+                dom.loading.style.display = 'none';
+                checkSaveData();
+            } catch (error) { alert("Error loading data. Check connection."); }
+        }
+
+        function cleanPokemonName(name) {
+            let cleaned = name.split('-')[0];
+            if (name.includes('ho-oh')) cleaned = 'ho-oh';
+            if (name.includes('mr-mime')) cleaned = 'mr mime';
+            if (name.includes('mime-jr')) cleaned = 'mime jr';
+            if (name.includes('porygon-z')) cleaned = 'porygon z';
+            if (name.includes('tapu-')) cleaned = name.replace('-', ' ');
+            return cleaned.toUpperCase();
+        }
+
+        dom.genSelect.addEventListener('change', (e) => {
+            const [start, end] = genRanges[e.target.value];
+            dom.rangeStart.value = start; dom.rangeEnd.value = end;
+        });
+
+        // --- GAME FLOW CONTROLS ---
+
+        dom.startBtn.addEventListener('click', () => {
+            localStorage.removeItem('pokeQuizSave');
+            const startId = parseInt(dom.rangeStart.value);
+            const endId = parseInt(dom.rangeEnd.value);
+            const gen = dom.genSelect.value;
+
+            initialParams = {
+                gen: gen, start: startId, end: endId, n: endId - startId + 1,
+                isFullGen: (gen !== 'all' && startId === genRanges[gen][0] && endId === genRanges[gen][1])
+            };
+
+            inputMode = getRadioValue('input-mode');
+            stats = { correct: 0, incorrect: 0 };
+            reviewQueue = []; currentPokemon = null; currentHintLevel = 0; hasFailedCurrent = false;
+            optionCache.clear();
+
+            dom.feedback.innerHTML = ""; dom.deckContainer.innerHTML = ''; dom.input.value = ''; dom.hintText.innerText = '';
+            dom.typeContainer.style.display = inputMode === 'type' ? 'block' : 'none';
+            dom.mcContainer.style.display = inputMode === 'mc' ? 'block' : 'none';
+            dom.ankiContainer.style.display = inputMode === 'anki' ? 'flex' : 'none';
+
+            const baseQueue = allPokemonData.filter(p => p.id >= startId && p.id <= endId);
+            masterQueue = getRadioValue('quiz-order') === 'sequential' ? baseQueue.sort((a, b) => b.id - a.id) : shuffleArray(baseQueue);
+
+            startGameUI();
+        });
+
+        dom.resumeBtn.addEventListener('click', () => { loadGameState(); dom.feedback.innerHTML = ""; startGameUI(); });
+
+        dom.quitBtn.addEventListener('click', () => {
+            document.body.classList.remove('quiz-active'); enforceViewportHeight();
+            dom.quizUi.style.display = 'none'; dom.endScreen.style.display = 'none'; checkSaveData();
+        });
+
+        dom.endMenuBtn.addEventListener('click', () => dom.quitBtn.click());
+        dom.mobileSkipBtn.addEventListener('click', skipPokemon);
+
+        function checkSaveData() {
+            dom.resumeSection.style.display = localStorage.getItem('pokeQuizSave') ? 'block' : 'none';
+            dom.startScreen.style.display = 'flex';
+        }
+
+        function startGameUI() {
+            document.body.classList.add('quiz-active'); enforceViewportHeight();
+            window.scrollTo(0, 0);
+            dom.startScreen.style.display = 'none'; dom.endScreen.style.display = 'none'; dom.quizUi.style.display = 'flex';
+
+            if (!currentPokemon) loadNextPokemon(false);
+            else setupCurrentPokemonUI(false);
+        }
+
+        function loadNextPokemon(animType = false) {
+            if (masterQueue.length === 0) { showEndScreen(); return; }
+            currentPokemon = masterQueue.pop();
+            setupCurrentPokemonUI(animType);
+            saveGameState();
+        }
+
+        function showEndScreen() {
+            document.body.classList.remove('quiz-active'); enforceViewportHeight();
+            dom.quizUi.style.display = 'none'; dom.endScreen.style.display = 'flex';
+            dom.endCorrect.innerText = stats.correct; dom.endIncorrect.innerText = reviewQueue.length;
+
+            if (reviewQueue.length > 0) {
+                dom.endReviewBtn.style.display = 'block';
+                dom.endReviewBtn.innerHTML = `${icons.review} Review Errors (${reviewQueue.length})`;
+            } else {
+                dom.endReviewBtn.style.display = 'none'; localStorage.removeItem('pokeQuizSave');
+            }
+
+            dom.endNextBtn.style.display = 'none';
+            if (initialParams.gen !== 'all') {
+                if (initialParams.isFullGen) {
+                    let nextGen = parseInt(initialParams.gen) + 1;
+                    if (nextGen <= 9) {
+                        dom.endNextBtn.innerText = `Play Generation ${nextGen}`;
+                        dom.endNextBtn.style.display = 'block';
+                        dom.endNextBtn.onclick = () => startNewQuizConfig(nextGen.toString(), genRanges[nextGen][0], genRanges[nextGen][1]);
+                    }
+                } else {
+                    let newStart = initialParams.end + 1;
+                    let genMax = genRanges[initialParams.gen][1];
+                    if (newStart <= genMax) {
+                        let newEnd = Math.min(newStart + initialParams.n - 1, genMax);
+                        dom.endNextBtn.innerText = `Play Next ${newEnd - newStart + 1} Pokémon`;
+                        dom.endNextBtn.style.display = 'block';
+                        dom.endNextBtn.onclick = () => startNewQuizConfig(initialParams.gen, newStart, newEnd);
+                    }
+                }
+            }
+        }
+
+        function startNewQuizConfig(gen, start, end) { dom.genSelect.value = gen; dom.rangeStart.value = start; dom.rangeEnd.value = end; dom.startBtn.click(); }
+
+        dom.endReviewBtn.addEventListener('click', () => {
+            masterQueue = getRadioValue('quiz-order') === 'sequential' ? [...reviewQueue].sort((a, b) => b.id - a.id) : shuffleArray(reviewQueue);
+            reviewQueue = [];
+            document.body.classList.add('quiz-active'); enforceViewportHeight(); window.scrollTo(0, 0);
+            dom.endScreen.style.display = 'none'; dom.quizUi.style.display = 'flex';
+            loadNextPokemon(false);
+        });
+
+        // --- UI RENDERING ---
+
+        function setupCurrentPokemonUI(animType) {
+            currentHintLevel = 0; hasFailedCurrent = false; dom.hintText.innerText = "";
+            const nextUrl = masterQueue.length > 0 ? masterQueue[masterQueue.length - 1].imageUrl : null;
+
+            if (animType) {
+                const oldCenter = dom.deckContainer.querySelector('.card-center');
+                const oldNext = dom.deckContainer.querySelector('.card-next');
+                if (oldCenter) {
+                    // Dynamically apply either the drop or slide class
+                    const exitClass = animType === 'drop' ? 'toss-out-up' : 'slide-out-left';
+                    oldCenter.classList.replace('card-center', exitClass);
+                    setTimeout(() => { if (oldCenter.parentNode) oldCenter.remove() }, 400);
+                }
+                if (oldNext) oldNext.classList.replace('card-next', 'card-center');
+                else {
+                    const newCenter = document.createElement('img');
+                    newCenter.src = currentPokemon.imageUrl; newCenter.className = 'poke-card card-center';
+                    dom.deckContainer.appendChild(newCenter);
+                }
+                if (nextUrl) {
+                    const newNext = document.createElement('img');
+                    newNext.src = nextUrl; newNext.className = 'poke-card slide-in-right';
+                    dom.deckContainer.appendChild(newNext);
+                    requestAnimationFrame(() => requestAnimationFrame(() => newNext.classList.replace('slide-in-right', 'card-next')));
+                }
+            } else {
+                dom.deckContainer.innerHTML = '';
+                const centerImg = document.createElement('img');
+                centerImg.src = currentPokemon.imageUrl; centerImg.className = 'poke-card card-center';
+                dom.deckContainer.appendChild(centerImg);
+                if (nextUrl) {
+                    const rightImg = document.createElement('img');
+                    rightImg.src = nextUrl; rightImg.className = 'poke-card card-next';
+                    dom.deckContainer.appendChild(rightImg);
+                }
+            }
+
+            if (inputMode === 'mc') generateMultipleChoice();
+            else if (inputMode === 'anki') setupAnki();
+            else updateHintDisplay();
+
+            updateStatsUI();
+        }
+
+        // --- ANKI LOGIC ---
+        function setupAnki() {
+            dom.hintText.innerText = "???";
+            dom.ankiShowBtn.style.display = 'block';
+            dom.ankiGradeBtns.style.display = 'none';
+        }
+
+        dom.ankiShowBtn.addEventListener('click', () => {
+            dom.hintText.innerText = currentPokemon.name;
+            dom.ankiShowBtn.style.display = 'none';
+            dom.ankiGradeBtns.style.display = 'flex';
+        });
+
+        dom.ankiWrongBtn.addEventListener('click', () => {
+            if (!hasFailedCurrent) { hasFailedCurrent = true; stats.incorrect++; updateStatsUI(); }
+            reviewQueue.unshift(currentPokemon);
+            showFeedback('incorrect', `Missed: ${currentPokemon.name}`, 'var(--error)');
+            loadNextPokemon('drop');
+        });
+
+        dom.ankiCorrectBtn.addEventListener('click', () => {
+            if (!hasFailedCurrent) { stats.correct++; showFeedback('correct', 'Good', 'var(--success)'); }
+            loadNextPokemon('slide');
+        });
+
+        // Anki Keyboard Shortcuts (Space, Enter, Left/Right Arrows, 1/2)
+        document.addEventListener('keydown', (e) => {
+            if (inputMode !== 'anki' || dom.quizUi.style.display === 'none') return;
+
+            if (dom.ankiShowBtn.style.display !== 'none') {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    e.preventDefault();
+                    dom.ankiShowBtn.click();
+                }
+            } else if (dom.ankiGradeBtns.style.display !== 'none') {
+                if (e.key === '1' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    dom.ankiWrongBtn.click();
+                } else if (e.key === '2' || e.code === 'Enter' || e.code === 'Space' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    dom.ankiCorrectBtn.click();
+                }
+            }
+        });
+
+        // --- MULTIPLE CHOICE LOGIC ---
+
+        async function getEvolutions(pokemonId, pokemonName) {
+            if (evoCache.has(pokemonName)) return evoCache.get(pokemonName);
+            try {
+                const speciesRes = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${pokemonId}/`);
+                const speciesData = await speciesRes.json();
+                const evoRes = await fetch(speciesData.evolution_chain.url);
+                const evoData = await evoRes.json();
+
+                const evos = [];
+                const queue = [evoData.chain];
+                while (queue.length > 0) {
+                    const current = queue.shift();
+                    evos.push(cleanPokemonName(current.species.name));
+                    current.evolves_to.forEach(e => queue.push(e));
+                }
+
+                evos.forEach(name => evoCache.set(name, evos.filter(n => n !== name)));
+                return evoCache.get(pokemonName) || [];
+            } catch (e) { return []; }
+        }
+
+        async function calculateOptions(pokemon) {
+            const evos = await getEvolutions(pokemon.id, pokemon.name);
+
+            const closestDistractors = allPokemonData
+                .filter(p => p.id !== pokemon.id && !evos.includes(p.name))
+                .map(p => ({ name: p.name, dist: getEditDistance(pokemon.name, p.name) }))
+                .sort((a, b) => a.dist - b.dist)
+                .slice(0, 15)
+                .map(p => p.name);
+
+            console.log("Evos: " + evos);
+            console.log("Closest: " + closestDistractors);
+
+            const shuffledEvos = shuffleArray(evos).slice(0, 3);
+            const pickedClosest = pickWeighted(closestDistractors, 3);
+
+            console.log("Picked closest: " + pickedClosest);
+
+            const options = shuffleArray(new Set([...shuffledEvos, ...pickedClosest])).slice(0, 3);
+            return shuffleArray([...options, pokemon.name]);
+        }
+
+        function preloadNext() {
+            if (inputMode !== 'mc' || masterQueue.length === 0) return;
+            const nextPokemon = masterQueue[masterQueue.length - 1];
+            if (!optionCache.has(nextPokemon.id)) {
+                calculateOptions(nextPokemon).then(opts => optionCache.set(nextPokemon.id, opts));
+            }
+        }
+
+        async function generateMultipleChoice() {
+            if (!optionCache.has(currentPokemon.id)) {
+                dom.mcButtons.innerHTML = '<div style="grid-column: span 2; display: flex; justify-content: center;"><div class="loader" style="width: 24px; height: 24px; border-width: 3px;"></div></div>';
+                const options = await calculateOptions(currentPokemon);
+                optionCache.set(currentPokemon.id, options);
+            }
+
+            const options = optionCache.get(currentPokemon.id);
+            optionCache.delete(currentPokemon.id);
+
+            dom.mcButtons.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'mc-btn'; btn.innerText = opt;
+                btn.onclick = () => processMCGuess(btn, opt);
+                dom.mcButtons.appendChild(btn);
+            });
+
+            preloadNext();
+        }
+
+        function processMCGuess(btn, guessedName) {
+            if (guessedName === currentPokemon.name) {
+                btn.classList.add('correct');
+                if (!hasFailedCurrent) {
+                    stats.correct++; showFeedback('correct', 'Correct', 'var(--success)');
+                    setTimeout(() => loadNextPokemon('slide'), 200); // Perfect score = slide
+                } else {
+                    reviewQueue.unshift(currentPokemon); showFeedback('incorrect', `Missed: ${currentPokemon.name}`, 'var(--error)');
+                    setTimeout(() => loadNextPokemon('drop'), 200); // Had a previous error = drop
+                }
+            } else {
+                btn.classList.add('wrong');
+                if (!hasFailedCurrent) { hasFailedCurrent = true; stats.incorrect++; updateStatsUI(); }
+            }
+        }
+
+        // --- TYPE-IN LOGIC ---
+
+        function processGuess() {
+            if (!currentPokemon) return;
+            const guess = dom.input.value.trim().toUpperCase();
+
+            if (isMatch(guess, currentPokemon.name)) {
+                flashInput('input-correct'); closeAutocomplete();
+                if (!hasFailedCurrent) {
+                    stats.correct++; showFeedback('correct', `Correct: ${currentPokemon.name}`, 'var(--success)');
+                    dom.input.value = ""; dom.input.focus(); loadNextPokemon('slide');
+                } else {
+                    reviewQueue.unshift(currentPokemon); showFeedback('incorrect', `Missed: ${currentPokemon.name}`, 'var(--error)');
+                    dom.input.value = ""; dom.input.focus(); loadNextPokemon('drop');
+                }
+            } else {
+                flashInput('input-error'); dom.input.value = "";
+                if (getRadioValue('fail-action') === 'hints') applyFailure(); else forceWrongAndNext("Missed");
+            }
+        }
+
+        function applyFailure() {
+            if (!hasFailedCurrent) { hasFailedCurrent = true; stats.incorrect++; updateStatsUI(); }
+            if (currentHintLevel < 4) { currentHintLevel++; updateHintDisplay(); }
+        }
+
+        function forceWrongAndNext(actionText) {
+            if (!hasFailedCurrent) stats.incorrect++;
+            showFeedback('incorrect', actionText, 'var(--error)');
+            dom.input.value = ""; closeAutocomplete(); reviewQueue.unshift(currentPokemon); loadNextPokemon('drop');
+        }
+
+        function skipPokemon() {
+            showFeedback('skip', 'Skipped', 'var(--text)');
+            dom.input.value = ""; closeAutocomplete(); masterQueue.unshift(currentPokemon); loadNextPokemon('slide');
+        }
+
+        function showFeedback(iconType, text, color) {
+            const iconHtml = icons[iconType] || '';
+            dom.feedback.innerHTML = `<span style="color: ${color}; display: flex; align-items: center; justify-content: center; gap: 6px;">${iconHtml}<span>${text}</span></span>`;
+        }
+
+        function updateHintDisplay() {
+            // Hide the hint completely if the user hasn't asked for one yet
+            if (currentHintLevel === 0) {
+                dom.hintText.style.display = 'none';
+                dom.hintText.innerText = '';
+                return;
+            }
+
+            // Make it visible once they trigger a hint
+            dom.hintText.style.display = 'block';
+
+            const name = currentPokemon.name;
+            let hintArr = Array(name.length).fill('_');
+
+            for (let i = 0; i < name.length; i++) if (name[i] === ' ' || name[i] === '-') hintArr[i] = name[i];
+
+            if (inputMode === 'type' && currentHintLevel >= 4) {
+                hintArr = name.split(''); showFeedback('', "Revealed. Type it to continue.", "var(--primary)");
+            } else if (name.length > 2) {
+                if (currentHintLevel >= 1) hintArr[name.length - 1] = name[name.length - 1];
+                if (currentHintLevel >= 2) hintArr[0] = name[0];
+                if (currentHintLevel >= 3) {
+                    if (name.length > 3) hintArr[1] = name[1];
+                    if (name.length > 4) hintArr[name.length - 2] = name[name.length - 2];
+                }
+            } else if (currentHintLevel > 0) {
+                hintArr = name.split(''); if (inputMode === 'type') currentHintLevel = 4;
+            }
+            dom.hintText.innerText = hintArr.join(' ');
+        }
+
+        // --- AUTOCOMPLETE ---
+
+        let currentFocus = -1;
+        dom.input.addEventListener('input', function () {
+            if (!dom.dropdownCheck.checked || inputMode !== 'type') return;
+            const val = this.value.toUpperCase(); closeAutocomplete(); if (!val) return false; currentFocus = -1;
+
+            const matches = allPokemonData.filter(p => p.name.includes(val)).slice(0, 5);
+            if (matches.length === 0) return;
+
+            const list = document.createElement('div'); list.setAttribute('class', 'autocomplete-items');
+            this.parentNode.appendChild(list);
+
+            matches.forEach(match => {
+                const item = document.createElement('div'); item.innerHTML = match.name;
+                item.addEventListener('click', function () { dom.input.value = match.name; closeAutocomplete(); dom.input.focus(); });
+                list.appendChild(item);
+            });
+        });
+
+        function closeAutocomplete() { document.querySelectorAll('.autocomplete-items').forEach(i => i.remove()); }
+        document.addEventListener('click', closeAutocomplete);
+
+        function addActive(items) {
+            if (!items) return false; removeActive(items);
+            if (currentFocus >= items.length) currentFocus = 0;
+            if (currentFocus < 0) currentFocus = (items.length - 1);
+            items[currentFocus].classList.add('autocomplete-active'); dom.input.value = items[currentFocus].innerText;
+        }
+        function removeActive(items) { for (let i = 0; i < items.length; i++) items[i].classList.remove('autocomplete-active'); }
+
+        dom.input.addEventListener('keydown', function (e) {
+            if (inputMode !== 'type') return;
+            const list = document.querySelector('.autocomplete-items'); let items = list ? list.getElementsByTagName('div') : null;
+
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                if (items && items.length > 0) { currentFocus++; addActive(items); }
+                else if (dom.input.value.trim() === "") { if (getRadioValue('tab-action') === 'skip') skipPokemon(); else forceWrongAndNext("Marked Wrong"); }
+            } else if (e.key === 'ArrowDown') { if (items) { currentFocus++; addActive(items); } }
+            else if (e.key === 'ArrowUp') { if (items) { currentFocus--; addActive(items); } }
+            else if (e.key === 'Enter') {
+                e.preventDefault(); closeAutocomplete();
+                if (dom.input.value.trim() === "") { if (getRadioValue('fail-action') === 'hints') applyFailure(); else forceWrongAndNext("Missed"); }
+                else processGuess();
+            }
+        });
+
+        // --- SYSTEM LOGIC ---
+
+        function saveGameState() {
+            const state = { masterQueue, reviewQueue, currentPokemon, stats, inputMode, initialParams };
+            localStorage.setItem('pokeQuizSave', JSON.stringify(state));
+        }
+
+        function loadGameState() {
+            const state = JSON.parse(localStorage.getItem('pokeQuizSave'));
+            masterQueue = state.masterQueue; reviewQueue = state.reviewQueue; stats = state.stats;
+            currentPokemon = state.currentPokemon; initialParams = state.initialParams || initialParams;
+
+            inputMode = state.inputMode || (state.isMultipleChoice ? 'mc' : 'type');
+
+            dom.typeContainer.style.display = inputMode === 'type' ? 'block' : 'none';
+            dom.mcContainer.style.display = inputMode === 'mc' ? 'block' : 'none';
+            dom.ankiContainer.style.display = inputMode === 'anki' ? 'flex' : 'none';
+
+            document.getElementById(`mode-${inputMode}`).checked = true;
+            dom.typeSettings.style.display = inputMode === 'type' ? 'flex' : 'none';
+            optionCache.clear();
+        }
+
+        function flashInput(cName) { dom.input.classList.add(cName); setTimeout(() => dom.input.classList.remove(cName), 250); }
+        function updateStatsUI() { dom.correctCount.innerText = stats.correct; dom.incorrectCount.innerText = stats.incorrect; dom.remainingCount.innerText = masterQueue.length + (currentPokemon ? 1 : 0); }
+
+        initGame();
+    </script>
+</body>
+
+</html>
